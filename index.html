@@ -86,19 +86,31 @@ const japan=[[23.8,122.6],[46,146.3]];
 const referenceTab=document.querySelector('[data-reference]');
 const map=L.map('map',{minZoom:3,maxZoom:18,zoomControl:false,attributionControl:false});
 const tileSource='https://cyberjapandata.gsi.go.jp/xyz/';
+const emptyTile='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function baseLayer(id,label,sourceMaxZoom){
   const layer=L.tileLayer(tileSource+id+'/{z}/{x}/{y}.png',{
     attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院・'+label+'</a>',
-    minNativeZoom:5,maxNativeZoom:sourceMaxZoom,maxZoom:18
+    minNativeZoom:5,maxNativeZoom:sourceMaxZoom,maxZoom:18,
+    errorTileUrl:emptyTile
   });
-  layer.on('tileerror',()=>{$('map-status').textContent='一部の地図を読み込めません。';});
-  layer.on('loading',()=>{$('map-status').textContent='';});
+  layer.on('loading',()=>{if(map.hasLayer(layer)) $('map-status').textContent='';});
+  layer.on('load',()=>{
+    if(!map.hasLayer(layer)) return;
+    const viewport=$('map').getBoundingClientRect();
+    const anyMapTile=[...layer.getContainer().querySelectorAll('img.leaflet-tile-loaded')].some(img=>{
+      const tile=img.getBoundingClientRect();
+      return img.naturalWidth>1 && img.src.startsWith(tileSource) &&
+        tile.left<viewport.right && tile.right>viewport.left &&
+        tile.top<viewport.bottom && tile.bottom>viewport.top;
+    });
+    $('map-status').textContent=anyMapTile?'':'この範囲の地図が表示できません。';
+  });
   return layer;
 }
 const outline=baseLayer('blank','白地図',14);
 const standard=baseLayer('std','標準地図',18);
-let currentBase=outline.addTo(map);
 L.control.attribution({prefix:false}).addTo(map);
+let currentBase=outline.addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const marks=L.layerGroup().addTo(map);
 let work, active;

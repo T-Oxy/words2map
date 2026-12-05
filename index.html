@@ -2,7 +2,7 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ことばを地図に — Oxy</title>
+<title>ことばを地図に</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{color-scheme:light;--ink:#18282a;--muted:#4a6266;--line:#a8bfc0;--sea:#deeeed;--paper:#fafcf9;--accent:#982048}
@@ -10,14 +10,16 @@
 .atlas{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,32%);border:1px solid var(--line)}.map{position:relative;background:var(--sea);min-width:0;overflow:hidden}.map svg{display:block;width:100%;height:100%;min-height:390px;max-height:620px}.coast{fill:#f6faf3;stroke:#789298;stroke-width:.68}.grid{stroke:#adc9cb;stroke-width:.55;stroke-dasharray:3 5}.dots circle{fill:var(--accent);stroke:white;stroke-width:1;cursor:pointer}.dots circle.active{fill:var(--ink);stroke-width:2}.map-note{position:absolute;bottom:12px;left:12px;display:flex;gap:5px;flex-wrap:wrap}.map-note button{background:var(--paper);border:1px solid var(--line);min-width:34px;min-height:34px}.index{border-left:1px solid var(--line);padding:16px;min-width:0}.index label{display:block;font-weight:700}.index input{width:100%;border:1px solid #809c9f;background:white;padding:9px;margin-top:5px}.count{color:var(--muted);margin:8px 0;font-size:13px}.results{max-height:360px;overflow:auto;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}.results button{width:100%;text-align:left;padding:7px 5px;border-bottom:1px solid #d3e0df}.results button[aria-current=true]{background:var(--sea);color:var(--accent)}.results small{display:block;color:var(--muted)}.detail{padding:10px 0 0;min-height:3em;overflow-wrap:anywhere}a{color:#175d6e}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}footer{color:var(--muted);padding-block:14px 28px;font-size:13px}@media(max-width:680px){header,main,footer{padding-inline:14px}.atlas{grid-template-columns:1fr}.map svg{min-height:0;height:auto;aspect-ratio:665/550}.index{border-left:0;border-top:1px solid var(--line)}.results{max-height:210px}}
 #map{height:clamp(390px,65vh,610px);background:var(--sea);isolation:isolate}.map-note{z-index:500;bottom:25px}#map-status:not(:empty){position:absolute;top:10px;left:10px;right:10px;z-index:500;background:var(--paper);padding:8px} .place-tooltip{font:14px system-ui,sans-serif}
 @media(max-width:680px){#map{height:420px}}
-</style>
-<header><strong>ことばを地図に</strong><span>Oxy</span></header>
+
+#map{background:#fff}nav button[data-reference]{margin-inline-start:auto}nav{gap:clamp(9px,3vw,22px)}
+.site-notice{margin-top:12px}.site-notice summary{cursor:pointer;color:var(--ink)}.site-notice h2{font-size:15px;margin:16px 0 4px}.site-notice p{max-width:72ch;margin:5px 0}</style>
+<header><strong>ことばを地図に</strong></header>
 <main>
-<nav aria-label="作品"><button data-tab="ending" aria-pressed="true">しりとりに激弱</button><button data-tab="single" aria-pressed="false">一文字地名</button></nav>
+<nav aria-label="作品"><button data-tab="ending" aria-pressed="true">しりとりに激弱</button><button data-tab="single" aria-pressed="false">一文字地名</button><button data-reference aria-pressed="false">実際の地図</button></nav>
 <h1 id="title"></h1><p class="lede" id="intro"></p>
 <div class="atlas">
 <section class="map" aria-label="地名の位置">
-<div id="map" aria-label="地理院地図"></div><p id="map-status" role="status"></p>
+<div id="map" aria-label="白地図"></div><p id="map-status" role="status"></p>
 <div class="map-note"><button id="zoomin" aria-label="拡大">＋</button><button id="zoomout" aria-label="縮小">−</button><button id="reset">全体</button></div>
 </section>
 <section class="index" aria-label="地名一覧">
@@ -25,8 +27,48 @@
 <p id="count" class="count" aria-live="polite"></p><ul id="results" class="results"></ul><div class="detail" id="detail" aria-live="polite"></div>
 </section></div>
 </main>
-<footer>地名・代表点 <a href="https://web2.gsi.go.jp/kihonjohochousa/gazetteer.html">国土地理院「地名集日本」2021年版</a>。座標は原資料の分単位。市町村や山などを示す代表点です。<br>一文字地名は、市町村名から行政区分を外して数えています。</footer>
-<script>/* @preserve
+<footer>地名・代表点 <a href="https://web2.gsi.go.jp/kihonjohochousa/gazetteer.html">国土地理院「地名集日本」2021年版</a>。座標は原資料の分単位。市町村や山などを示す代表点です。<br>一文字地名は、市町村名から行政区分を外して数えています。<details class="site-notice" id="site-notice">
+<summary>利用条件・免責事項・プライバシー</summary>
+<h2>地図と地名データの利用</h2>
+<p>背景の白地図と標準地図は、国土地理院のサーバーから直接読み込んでいます。地名、読み、座標は「地名集日本」から抽出し、このサイトのルールに合わせて一部の表記を整えています。点の選定と表示は本サイトの編集によるものです。背景地図や地名データを再利用する際は、提供元の利用条件をご確認ください。</p>
+<p><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル一覧</a> ／ <a href="https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html">国土地理院コンテンツ利用規約</a> ／ <a href="https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE">Leafletのライセンス</a></p>
+<h2>免責事項</h2>
+<p>このサイトは地名の読みや表記を楽しむための個人制作です。掲載情報の正確性・完全性・最新性は保証しません。地点は資料に記載された代表点です。ナビゲーション、防災、測量など、正確な位置情報が必要な用途では、目的に合った公式情報をご確認ください。</p>
+<h2>プライバシー</h2>
+<p>検索語はブラウザ内で処理し、検索語そのものをサーバーへ送りません。サイト独自のアクセス解析、広告、Cookie、会員登録、問い合わせフォームは設けていません。</p>
+<p>配信元のGitHub Pagesはセキュリティ目的で閲覧者のIPアドレスを記録します。背景地図は国土地理院、地図表示に使うスタイルシートはUNPKGから読み込むため、各提供元に通信が発生します。地図の取得リクエストには表示範囲に対応するタイル番号が含まれます。</p>
+<p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubのプライバシー声明</a> ／ <a href="https://github.com/T-Oxy/words2map/issues">掲載内容の訂正・連絡（公開のGitHub Issues）</a></p>
+</details></footer>
+<script>/* @license
+BSD 2-Clause License
+
+Copyright (c) 2010-2023, Volodymyr Agafonkin
+Copyright (c) 2010-2011, CloudMade
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/
+/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
  */
@@ -41,17 +83,25 @@ const works = {
 };
 const tabs=[...document.querySelectorAll('[data-tab]')];
 const japan=[[23.8,122.6],[46,146.3]];
+const referenceTab=document.querySelector('[data-reference]');
 const map=L.map('map',{minZoom:3,maxZoom:18,zoomControl:false,attributionControl:false});
-const tiles=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{
-  attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院・標準地図</a>',
-  maxNativeZoom:18,maxZoom:18
-}).addTo(map);
+const tileSource='https://cyberjapandata.gsi.go.jp/xyz/';
+function baseLayer(id,label,sourceMaxZoom){
+  const layer=L.tileLayer(tileSource+id+'/{z}/{x}/{y}.png',{
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院・'+label+'</a>',
+    minNativeZoom:5,maxNativeZoom:sourceMaxZoom,maxZoom:18
+  });
+  layer.on('tileerror',()=>{$('map-status').textContent='一部の地図を読み込めません。';});
+  layer.on('loading',()=>{$('map-status').textContent='';});
+  return layer;
+}
+const outline=baseLayer('blank','白地図',14);
+const standard=baseLayer('std','標準地図',18);
+let currentBase=outline.addTo(map);
 L.control.attribution({prefix:false}).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const marks=L.layerGroup().addTo(map);
 let work, active;
-tiles.on('tileerror',()=>{$('map-status').textContent='一部の地図を読み込めません。通信環境をご確認ください。'});
-tiles.on('loading',()=>{$('map-status').textContent='';});
 function reset(){map.fitBounds(japan,{padding:[10,10]});}
 new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
 function normalize(value){
@@ -102,22 +152,36 @@ function render(){
   $('results').append(nodes);
   if(!visible.length)$('detail').textContent='該当する地点がありません。';
 }
+function showMap(reference){
+  const nextBase=reference?standard:outline;
+  if(nextBase!==currentBase){
+    $('map-status').textContent='';
+    map.removeLayer(currentBase);
+    currentBase=nextBase.addTo(map);
+  }
+  $('map').setAttribute('aria-label',reference?'地理院地図・標準地図':'白地図');
+  referenceTab.setAttribute('aria-pressed',String(reference));
+  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(!reference&&tab.dataset.tab===work)));
+  $('title').textContent=reference?'実際の地図':works[work].title;
+  $('intro').textContent=reference?'「'+works[work].title+'」の地点を標準地図で見る。':works[work].description;
+}
 function switchWork(next){
-  work=next;
-  active=null;
-  $('query').value='';
-  $('title').textContent=works[work].title;
-  $('intro').textContent=works[work].description;
-  $('query').placeholder='名前・読み・種別';
-  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.tab===work)));
-  reset();
-  render();
+  if(work!==next){
+    work=next;
+    active=null;
+    $('query').value='';
+    render();
+  }
+  showMap(false);
 }
 tabs.forEach(tab=>tab.addEventListener('click',()=>switchWork(tab.dataset.tab)));
+referenceTab.addEventListener('click',()=>showMap(true));
 $('query').addEventListener('input',()=>{reset();render();});
 $('zoomin').addEventListener('click',()=>map.zoomIn());
 $('zoomout').addEventListener('click',()=>map.zoomOut());
 $('reset').addEventListener('click',reset);
+$('query').placeholder='名前・読み・種別';
+reset();
 switchWork('ending');
 
 </script>

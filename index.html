@@ -12,7 +12,9 @@
 @media(max-width:680px){#map{height:420px}}
 
 #map{background:#fff}nav button[data-reference]{margin-inline-start:auto}nav{gap:clamp(9px,3vw,22px)}
-.site-notice{margin-top:12px}.site-notice summary{cursor:pointer;color:var(--ink)}.site-notice h2{font-size:15px;margin:16px 0 4px}.site-notice p{max-width:72ch;margin:5px 0}#more{padding:8px 0;text-decoration:underline}#coverage table{border-collapse:collapse;margin:10px 0}#coverage th,#coverage td{border-bottom:1px solid var(--line);padding:4px 7px;text-align:left}#coverage p{max-width:80ch}</style>
+.site-notice{margin-top:12px}.site-notice summary{cursor:pointer;color:var(--ink)}.site-notice h2{font-size:15px;margin:16px 0 4px}.site-notice p{max-width:72ch;margin:5px 0}#more{padding:8px 0;text-decoration:underline}#coverage table{border-collapse:collapse;margin:10px 0}#coverage th,#coverage td{border-bottom:1px solid var(--line);padding:4px 7px;text-align:left}#coverage p{max-width:80ch}.map-place-label{pointer-events:none!important;color:#18282a;font:600 13px/18px system-ui,sans-serif;white-space:nowrap;text-shadow:1px 1px #fff,-1px -1px #fff,1px -1px #fff,-1px 1px #fff}
+#detail h2{font-size:1.25rem;margin:0 0 4px}#detail p{margin:0 0 4px}#detail:not(:empty){margin-bottom:10px}
+</style>
 <header><strong>ことばを地図に</strong></header>
 <main>
 <nav aria-label="作品"><button data-tab="ending" aria-pressed="true">しりとりに激弱</button><button data-tab="single" aria-pressed="false">一文字地名</button><button data-reference aria-pressed="false">実際の地図</button></nav>
@@ -24,7 +26,7 @@
 </section>
 <section class="index" aria-label="地名一覧">
 <label for="query">地名を探す</label><input id="query" type="search" placeholder="名前・読み・都道府県" autocomplete="off">
-<p id="count" class="count" aria-live="polite"></p><ul id="results" class="results"></ul><button id="more" type="button" hidden>一覧をさらに表示</button><div class="detail" id="detail" aria-live="polite"></div>
+<p id="count" class="count" aria-live="polite"></p><div class="detail" id="detail" aria-live="polite"></div><ul id="results" class="results"></ul><button id="more" type="button" hidden>一覧をさらに表示</button>
 </section></div>
 </main>
 <footer>地名・代表点 <a href="https://web2.gsi.go.jp/kihonjohochousa/gazetteer.html">国土地理院「地名集日本」2021年版</a>の座標は原資料の分単位です。住所・駅の座標も代表点です。<br>一文字地名は、市町村名から行政区分を外して数えています。
@@ -129,6 +131,32 @@ let currentBase=outline.addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 const marks=L.layerGroup().addTo(map);
 let work, active;
+let labelRows=[];
+const labelLayer=L.layerGroup().addTo(map);
+const measure=document.createElement('canvas').getContext('2d');
+measure.font='600 13px system-ui, sans-serif';
+function renderLabels(){
+  labelLayer.clearLayers();
+  if(map.getZoom()<9)return;
+  const size=map.getSize();
+  const boxes=[];
+  for(const row of labelRows){
+    if(row[6]===null)continue;
+    const point=map.latLngToContainerPoint([row[6],row[7]]);
+    const width=Math.ceil(measure.measureText(row[1]).width)+5;
+    const box={left:point.x+9,right:point.x+9+width,top:point.y-10,bottom:point.y+10};
+    if(box.left<0||box.top<0||box.right>size.x||box.bottom>size.y-24)continue;
+    if(boxes.some(b=>b.left<box.right&&b.right>box.left&&b.top<box.bottom&&b.bottom>box.top))continue;
+    boxes.push(box);
+    const label=document.createElement('span');
+    label.textContent=row[1];
+    label.setAttribute('aria-hidden','true');
+    L.marker([row[6],row[7]],{interactive:false,keyboard:false,icon:L.divIcon({
+      className:'map-place-label',html:label,iconSize:[width,18],iconAnchor:[-9,9]
+    })}).addTo(labelLayer);
+  }
+}
+map.on('moveend',renderLabels);
 const pageSize=100;
 let resultLimit=pageSize;
 function reset(){map.fitBounds(japan,{padding:[10,10]});}
@@ -147,6 +175,8 @@ function render(){
   const candidates=entries.filter(works[work].includes);
   const visible=candidates.filter(row=>normalize([...row.slice(1,6),row[11] || ''].join(' ')).includes(query));
   if(!visible.includes(active))active=null;
+  labelRows=active?[active,...visible.filter(row=>row!==active)]:visible;
+  renderLabels();
   $('count').textContent=visible.length+'件'+(query?' / '+candidates.length+'件':'');
   marks.clearLayers();
   $('results').replaceChildren();
@@ -171,11 +201,15 @@ function render(){
     if(nodes.childElementCount<resultLimit||current) nodes.append(li);
     if(current){
       const caption=document.createElement('p');
-      caption.textContent=region ? region+' '+official+' · '+source+(lat===null?' · 位置未確認':'') : official+' · 原資料 No. '+number+' · '+original;
+      const heading=document.createElement('h2');
+      heading.textContent=name;
+      const address=document.createElement('p');
+      address.textContent=[reading,kind,region,official!==name?official:''].filter(Boolean).join(' · ');
+      caption.textContent=[source||'原資料 No. '+number,original,lat===null?'位置未確認':''].filter(Boolean).join(' · ');
       const link=document.createElement('a');
       link.href='https://maps.gsi.go.jp/#15/'+lat+'/'+lon+'/';
       link.textContent='地理院地図で周辺を見る';
-      $('detail').append(caption);
+      $('detail').append(heading,address,caption);
       if(lat!==null) $('detail').append(link);
     }
   }
